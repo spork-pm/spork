@@ -553,6 +553,16 @@ class SporkTest(unittest.TestCase):
         self.spork("update", "foo")
         self.assertEqual(self.installed("foo"), "4.4.1-271")
 
+    def test_app_build_update_with_extra_release_components(self):
+        self.publish_app("2026.3-263.7307.200", short="2026.3", build="IU-263.7307.200")
+        self.spork("install", "foo")
+        self.assertEqual(self.receipt("foo")["app_version"], "build")
+
+        self.publish_app("2026.3.0.1-263.7307.353", short="2026.3.0.1", build="IU-263.7307.353")
+        self.spork("update", "foo")
+        self.assertEqual(self.installed("foo"), "2026.3.0.1-263.7307.353")
+        self.assertEqual(self.run_cmd("foo"), "Foo 2026.3.0.1-263.7307.353")
+
     def test_app_with_other_numbering_is_always_updated(self):
         self.publish_app("1.0", short="17.0")
         self.spork("install", "foo")

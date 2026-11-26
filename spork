@@ -199,9 +199,9 @@ app_running() { pgrep -f "$1/Contents/MacOS/" >/dev/null 2>&1; }
 # app which version it's at (its Info.plist), so it doesn't replace an app that is
 # already as new as the drawer's version.
 
-# Compare two versions: print -1, 0 or 1. Numbers compare as numbers, a missing number
-# counts as 0 (1.2 = 1.2.0), and a trailing word marks a pre-release (1.0-rc1 < 1.0).
-ver_cmp() {
+# Compare version components: print -1, 0 or 1. Numbers compare as numbers, a missing
+# number counts as 0, and a trailing word marks a pre-release.
+ver_cmp_tokens() {
   local -a a b; local i n x y
   a=($(printf '%s' "$1" | sed -E 's/[0-9]+/ & /g; s/[^A-Za-z0-9]+/ /g' | tr 'A-Z' 'a-z'))
   b=($(printf '%s' "$2" | sed -E 's/[0-9]+/ & /g; s/[^A-Za-z0-9]+/ /g' | tr 'A-Z' 'a-z'))
@@ -224,6 +224,16 @@ ver_cmp() {
     if [[ $x < $y ]]; then echo -1; else echo 1; fi; return
   done
   echo 0
+}
+
+# Compare release components before build suffixes (1.2.0.1-build > 1.2-build).
+ver_cmp() {
+  local release_a=${1%%-*} release_b=${2%%-*} suffix_a= suffix_b= result
+  case $1 in *-*) suffix_a=${1#*-} ;; esac
+  case $2 in *-*) suffix_b=${2#*-} ;; esac
+  result=$(ver_cmp_tokens "$release_a" "$release_b")
+  [ "$result" = 0 ] || { echo "$result"; return; }
+  ver_cmp_tokens "$suffix_a" "$suffix_b"
 }
 
 # The version an app reports, spelled one of two ways that drawers use for manifest
