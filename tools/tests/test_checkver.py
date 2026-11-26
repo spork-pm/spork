@@ -21,6 +21,12 @@ class Versions(unittest.TestCase):
             self.assertEqual(cv.compare_versions(a, b), 1, (a, b))
             self.assertEqual(cv.compare_versions(b, a), -1, (b, a))
         self.assertEqual(cv.compare_versions("1.2.3", "1.2.3"), 0)
+        jetbrains = [
+            ("2026.3.0.1-263.7307.353", "2026.3-263.7307.200"),
+            ("2026.3.0.2-263.7307.355", "2026.3-263.7307.258"),
+        ]
+        for a, b in jetbrains:
+            self.assertEqual(cv.compare_versions(a, b), 1, (a, b))
 
     def test_vars(self):
         v = cv.version_vars("2.56.0-2", {"commit": "a44aeca"})

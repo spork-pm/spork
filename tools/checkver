@@ -139,22 +139,60 @@ def version_tokens(v):
 def compare_versions(a, b):
     """-1, 0 or 1. Numbers compare numerically; a trailing word marks a pre-release
     (1.0-rc1 < 1.0), a trailing number a later build (1.0 < 1.0-2)."""
-    ta, tb = version_tokens(a), version_tokens(b)
-    for x, y in zip(ta, tb):
-        if x == y:
-            continue
-        if isinstance(x, int) and isinstance(y, int):
+    def split_suffix(v):
+        return tuple(v.split("-", 1)) if "-" in v else (v, None)
+
+    def compare_release(release_a, release_b):
+        ta, tb = version_tokens(release_a), version_tokens(release_b)
+        size = max(len(ta), len(tb))
+        ta += [0] * (size - len(ta))
+        tb += [0] * (size - len(tb))
+        for x, y in zip(ta, tb):
+            if x == y:
+                continue
+            if isinstance(x, int) and isinstance(y, int):
+                return -1 if x < y else 1
+            if isinstance(x, int):
+                return 1
+            if isinstance(y, int):
+                return -1
             return -1 if x < y else 1
-        if isinstance(x, int):
-            return 1
-        if isinstance(y, int):
-            return -1
-        return -1 if x < y else 1
-    if len(ta) == len(tb):
         return 0
-    longer, sign = (tb, -1) if len(tb) > len(ta) else (ta, 1)
-    extra = longer[min(len(ta), len(tb))]
-    return sign if isinstance(extra, int) else -sign
+
+    def compare_suffix(suffix_a, suffix_b):
+        if suffix_a == suffix_b:
+            return 0
+        if suffix_a is None:
+            return -1 if suffix_b.isdigit() else 1
+        if suffix_b is None:
+            return 1 if suffix_a.isdigit() else -1
+        if suffix_a.isdigit() and suffix_b.isdigit():
+            ai, bi = int(suffix_a), int(suffix_b)
+            return (ai > bi) - (ai < bi)
+
+        ta, tb = version_tokens(suffix_a), version_tokens(suffix_b)
+        for x, y in zip(ta, tb):
+            if x == y:
+                continue
+            if isinstance(x, int) and isinstance(y, int):
+                return -1 if x < y else 1
+            if isinstance(x, int):
+                return 1
+            if isinstance(y, int):
+                return -1
+            return -1 if x < y else 1
+        if len(ta) == len(tb):
+            return 0
+        longer, sign = (tb, -1) if len(tb) > len(ta) else (ta, 1)
+        extra = longer[min(len(ta), len(tb))]
+        return sign if isinstance(extra, int) else -sign
+
+    release_a, suffix_a = split_suffix(a)
+    release_b, suffix_b = split_suffix(b)
+    result = compare_release(release_a, release_b)
+    if result:
+        return result
+    return compare_suffix(suffix_a, suffix_b)
 
 
 def version_vars(version, groups):
