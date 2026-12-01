@@ -45,8 +45,43 @@ on:
         required: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      packages: ${{ steps.check.outputs.packages }}
+    steps:
+      - name: Check out the drawer
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.token || github.token }}
+          persist-credentials: false
+
+      - name: Check out spork
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.spork-repository }}
+          ref: ${{ inputs.spork-ref }}
+          path: .spork-src
+          persist-credentials: false
+
+      - name: Check for new versions
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.token || github.token }}
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          # PACKAGES is split on spaces on purpose.
+          result=$(python3 .spork-src/tools/checkver --quiet $PACKAGES)
+          if [ -n "$result" ]; then printf '%s\n' "$result"; fi
+          packages=$(printf '%s\n' "$result" | sed -nE 's/^([^:]+): .* \(latest: [^)]+\)$/\1/p' | paste -sd ' ' -)
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          if [ -n "$packages" ]; then echo "New versions: $packages"; else echo "No new versions."; fi
+
   autoupdate:
-    runs-on: ${{ inputs.test && 'macos-latest' || 'ubuntu-latest' }}
+    needs: check
+    if: needs.check.outputs.packages != ''
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - name: Check out the drawer
