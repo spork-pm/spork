@@ -420,8 +420,9 @@ extract_dmg() {
     if diskutil image info "$1" >/dev/null 2>&1; then
       diskutil image attach --readOnly --nobrowse --mountPoint "$mnt" "$1" >/dev/null || return 1
     else
+      echo "Installing from disk image with license agreement"
       # if there is a license agreement, convert the image because echo Y won't work with diskutil
-      diskutil image create from "$1" --format RAW "$1.raw" && diskutil image attach --readOnly --nobrowse --mountPoint "$mnt" "$1.raw" >/dev/null || return 1
+      diskutil image create from "$1" --format RAW "$1.raw" >/dev/null && diskutil image attach --readOnly --nobrowse --mountPoint "$mnt" "$1.raw" >/dev/null || return 1
     fi
   else
     # "echo Y" accepts the licence prompt some disk images show.
