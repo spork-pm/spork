@@ -415,11 +415,16 @@ verify() {
 extract_dmg() {
   local mnt=$TMP_ROOT/mnt-$RANDOM e
   mkdir -p "$mnt"
-  # "echo Y" accepts the licence prompt some disk images show.
   # macOS 27 deprecates "hdiutil attach" in favour of "diskutil image attach".
   if diskutil image attach --help >/dev/null 2>&1; then
-    echo Y | diskutil image attach --readOnly --nobrowse --mountPoint "$mnt" "$1" >/dev/null || return 1
+    if diskutil image info "$1" >/dev/null 2>&1; then
+      diskutil image attach --readOnly --nobrowse --mountPoint "$mnt" "$1" >/dev/null || return 1
+    else
+      # if there is a license agreement, convert the image because echo Y won't work with diskutil
+      diskutil image create from "$1" --format RAW "$1.raw" && diskutil image attach --readOnly --nobrowse --mountPoint "$mnt" "$1.raw" >/dev/null || return 1
+    fi
   else
+    # "echo Y" accepts the licence prompt some disk images show.
     echo Y | hdiutil attach -nobrowse -readonly -noautoopen -noverify -mountpoint "$mnt" "$1" >/dev/null || return 1
   fi
   for e in "$mnt"/*; do
